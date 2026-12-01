@@ -22,6 +22,7 @@ from homeassistant.core import HomeAssistant
 
 from .api import ContarinaAuthError, ContarinaConnectionError
 from .const import ARCHIVE_SUBDIR, DOMAIN
+from .invoice_archive import InvoiceArchive, InvoiceArchiveUnavailable, load_invoice_archive
 from .models import SAFE_INVOICE_NUMBER, date_only, invoice_pdf_id
 
 INVOICE_ID_RE = re.compile(r"[1-9][0-9]{0,11}")
@@ -49,6 +50,24 @@ class InvoiceRef:
 def archive_root(hass: HomeAssistant) -> Path:
     media = (hass.config.media_dirs or {}).get("local") or hass.config.path("media")
     return Path(media).joinpath(*ARCHIVE_SUBDIR)
+
+
+async def nas_archive(hass: HomeAssistant) -> InvoiceArchive | None:
+    try:
+        config = Path(hass.config.path("archivio_bollette.json"))
+        return await hass.async_add_executor_job(load_invoice_archive, config, DOMAIN)
+    except InvoiceArchiveUnavailable as err:
+        raise InvoiceError("storage", str(err)) from None
+
+
+async def archived_name(hass: HomeAssistant, archive: InvoiceArchive | None, relative: str) -> str:
+    if archive is None:
+        return relative
+    try:
+        path = await hass.async_add_executor_job(archive.filename, relative)
+    except InvoiceArchiveUnavailable as err:
+        raise InvoiceError("storage", str(err)) from None
+    return path.relative_to(archive.root).as_posix()
 
 
 def _relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) -> str | None:
@@ -163,20 +182,24 @@ async def async_get_pdf(hass: HomeAssistant, target: InvoiceRef) -> tuple[Path |
 
     If the media folder is not writable the bytes are still returned for this request.
     """
-    root = archive_root(hass)
-    path = await hass.async_add_executor_job(local_file, root, target.filename)
+    archive = await nas_archive(hass)
+    root = archive.root if archive else archive_root(hass)
+    relative = await archived_name(hass, archive, target.filename)
+    path = await hass.async_add_executor_job(local_file, root, relative)
     if path is not None:
         return path, None
     async with hass.data.setdefault(DATA_LOCK, asyncio.Lock()):
-        path = await hass.async_add_executor_job(local_file, root, target.filename)
+        path = await hass.async_add_executor_job(local_file, root, relative)
         if path is not None:
             return path, None
         data = await fetch_pdf(target)
         try:
-            await hass.async_add_executor_job(store_pdf, root, target.filename, data)
+            await hass.async_add_executor_job(store_pdf, root, relative, data)
         except (OSError, InvoiceError):
+            if archive:
+                raise InvoiceError("storage", "Impossibile scrivere il PDF nell'archivio NAS") from None
             return None, data
-        path = await hass.async_add_executor_job(local_file, root, target.filename)
+        path = await hass.async_add_executor_job(local_file, root, relative)
         return (path, None) if path is not None else (None, data)
 
 
@@ -187,22 +210,24 @@ async def async_download_missing(hass: HomeAssistant, only_id: str | None = None
         targets = [t for t in targets if t.invoice_id == only_id]
         if not targets:
             raise InvoiceError("not_found", "Fattura non trovata o senza PDF su Contarina SOL")
-    root = archive_root(hass)
+    archive = await nas_archive(hass)
+    root = archive.root if archive else archive_root(hass)
     counters = {"saved": 0, "present": 0, "errors": 0}
     async with hass.data.setdefault(DATA_LOCK, asyncio.Lock()):
         for target in targets:
-            if await hass.async_add_executor_job(local_file, root, target.filename):
+            relative = await archived_name(hass, archive, target.filename)
+            if await hass.async_add_executor_job(local_file, root, relative):
                 counters["present"] += 1
                 continue
             try:
                 data = await fetch_pdf(target)
-                saved = await hass.async_add_executor_job(store_pdf, root, target.filename, data)
+                saved = await hass.async_add_executor_job(store_pdf, root, relative, data)
             except InvoiceError as err:
                 if err.reason == "session_expired":
                     raise
                 counters["errors"] += 1
                 continue
             except OSError:
-                raise InvoiceError("storage", "Impossibile salvare i PDF nella cartella media") from None
+                raise InvoiceError("storage", "Impossibile salvare i PDF nella cartella configurata") from None
             counters["saved" if saved else "present"] += 1
     return counters
