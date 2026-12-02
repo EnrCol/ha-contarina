@@ -286,10 +286,8 @@ async def test_first_setup_from_browser(hass, hass_client_no_auth):
         r = await post(client, {"flow_id": flow_id, "state": state, "token": token})
         body = await r.json()
     assert r.status == 200 and body["result"] == "ok_setup", body
-    res = await hass.config_entries.flow.async_configure(flow_id)
-    assert res["type"] is FlowResultType.FORM and res["step_id"] == "contracts"
     with patch(SETUP, return_value=True):
-        res = await hass.config_entries.flow.async_configure(flow_id, {"contracts": ["123"]})
+        res = await hass.config_entries.flow.async_configure(flow_id)
         await hass.async_block_till_done()
     assert res["type"] is FlowResultType.CREATE_ENTRY
     assert res["data"] == {"account_id": "ACC1", "access_token": token, "contracts": ["123"]}
@@ -303,7 +301,7 @@ async def test_first_setup_with_pairing_code_from_phone(hass, hass_client_no_aut
     async_register_views(hass)
     flow_id, _, code = await _start_setup(hass)
     client = await hass_client_no_auth()
-    with patch(GET_CONTRACTS, return_value=CONTRACTS):
+    with patch(GET_CONTRACTS, return_value=[*CONTRACTS, {"reference_code": "456", "name": "2"}]):
         r = await post(client, {"code": code.lower(), "token": jwt()})
         assert r.status == 200 and (await r.json())["result"] == "ok_setup"
         assert (await post(client, {"code": code, "token": jwt()})).status == 403  # single use

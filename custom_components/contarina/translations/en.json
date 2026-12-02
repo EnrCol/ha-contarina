@@ -5,8 +5,8 @@
         "title": "Connect Contarina SOL",
         "description": "Login always happens on the official Contarina website: Home Assistant never sees or stores your password.",
         "menu_options": {
-          "setup_browser": "Connect from the browser (recommended, works from a phone)",
-          "setup_paste": "Paste the token manually"
+          "setup_browser": "Sign in to Contarina (recommended)",
+          "setup_paste": "Advanced: paste the token manually"
         }
       },
       "contracts": {

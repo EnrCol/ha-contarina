@@ -101,6 +101,18 @@ class ContarinaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_setup_paste(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         return await self._paste_step("setup_paste", user_input)
 
+    async def async_step_browser_contracts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Skip the selector when the SOL account has exactly one active contract."""
+        today = date.today()
+        active = {
+            str(c["reference_code"])
+            for c in self._contracts
+            if c.get("reference_code") and is_active(c, today)
+        }
+        if len(active) == 1:
+            return await self.async_step_contracts({CONF_CONTRACTS: list(active)})
+        return await self.async_step_contracts(user_input)
+
     async def async_step_contracts(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors = {}
         if self._account:
@@ -189,7 +201,7 @@ class ContarinaConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             return self.async_external_step_done(next_step_id=paste_step)
         if self._target is None:
             store.set_outcome(self.flow_id, "ok_setup")
-            return self.async_external_step_done(next_step_id="contracts")
+            return self.async_external_step_done(next_step_id="browser_contracts")
         store.set_outcome(self.flow_id, "ok")
         # Persist now (no reload: reloading here would abort this very reauth flow).
         self.hass.config_entries.async_update_entry(

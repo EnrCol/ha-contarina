@@ -5,8 +5,8 @@
         "title": "Collega Contarina SOL",
         "description": "Il login avviene sempre sul sito ufficiale di Contarina: Home Assistant non conosce la tua password e non la salva.",
         "menu_options": {
-          "setup_browser": "Collega dal browser (consigliato, anche da smartphone)",
-          "setup_paste": "Incolla il token manualmente"
+          "setup_browser": "Accedi a Contarina (consigliato)",
+          "setup_paste": "Avanzate: incolla il token manualmente"
         }
       },
       "contracts": {

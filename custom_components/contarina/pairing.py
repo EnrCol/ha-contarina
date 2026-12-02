@@ -392,7 +392,7 @@ def _page(title: str, body: str, script: str) -> str:
 
 OUTCOME_MESSAGES = {
     "ok": "Contarina ricollegata. Puoi chiudere questa scheda e tornare a Home Assistant.",
-    "ok_setup": "Token ricevuto. Torna a Home Assistant per scegliere le utenze.",
+    "ok_setup": "Accesso verificato. Torna a Home Assistant per completare la configurazione.",
     "already_configured": "Questo account SOL è già configurato in Home Assistant.",
     "bad_code": "Codice non valido o scaduto. Controlla il codice mostrato in Home Assistant.",
     "code_locked": "Troppi codici errati: attendi qualche minuto e riavvia la procedura da Home Assistant.",
