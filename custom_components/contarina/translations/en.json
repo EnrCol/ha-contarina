@@ -41,7 +41,7 @@
       },
       "setup_paste": {
         "title": "Paste the SOL token",
-        "description": "Sign in to the Contarina portal, copy the token with the «Copia token Contarina» bookmark and paste it here within a few minutes. Do not enter your portal password.",
+        "description": "Sign in to the Contarina Online Portal. Follow the [guide to retrieving your token](https://github.com/EnrCol/ha-contarina/blob/main/docs/LOGIN_ASSISTITO.md#alternativa-incollare-il-jwt) and paste the `accessToken` session token here. Enter your password only on the SOL portal.",
         "data": {
           "access_token": "Browser session token (accessToken)"
         }

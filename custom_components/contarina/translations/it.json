@@ -41,7 +41,7 @@
       },
       "setup_paste": {
         "title": "Incolla il token SOL",
-        "description": "Accedi allo Sportello Online Contarina, copia il token con il preferito «Copia token Contarina» e incollalo qui entro pochi minuti. Non inserire la password del portale.",
+        "description": "Accedi allo Sportello Online Contarina. Segui la guida [Come recuperare il token](https://github.com/EnrCol/ha-contarina/blob/main/docs/LOGIN_ASSISTITO.md#alternativa-incollare-il-jwt) e incolla qui il token di sessione `accessToken`. Inserisci la password solo sul portale SOL.",
         "data": {
           "access_token": "Token di sessione del browser (accessToken)"
         }

@@ -60,7 +60,14 @@ mode: single
 
 ## Alternativa: incollare il JWT
 
-Nel menu iniziale o di riconnessione seleziona **Incolla il token manualmente**. Dopo un normale login SOL puoi usare il bookmarklet **Copia token Contarina** in [tools/BOOKMARKLET.txt](../tools/BOOKMARKLET.txt) e incollare il JWT nel campo riservato di Home Assistant. Gli strumenti sviluppatore del browser sono un'ultima alternativa.
+1. Nel menu iniziale o di riconnessione di Home Assistant scegli **Incolla il token manualmente** e lascia aperto il modulo.
+2. In un'altra scheda apri lo [Sportello Online Contarina](https://sol.servizicontarina.it/) e accedi.
+3. Copia il token di sessione `accessToken` con uno di questi metodi:
+
+   - **Con un preferito.** Apri [il codice di Copia token Contarina](../tools/BOOKMARKLET.txt), crea un preferito chiamato **Copia token Contarina** e usa come indirizzo l'intera riga che inizia con `javascript:`. Torna alla scheda SOL autenticata e attiva il preferito per copiare il token.
+   - **Senza preferito, su Chrome desktop.** Nella scheda SOL autenticata apri gli strumenti sviluppatore e vai in **Applicazione → Cookie → https://sol.servizicontarina.it**. Seleziona `accessToken` e copia il relativo valore.
+
+4. Torna al modulo Home Assistant, incolla il token nel campo **Token di sessione del browser (accessToken)** e premi **Invia**.
 
 Non riportare il JWT in issue, chat, screenshot, cronologie accessibili o servizi di sincronizzazione degli appunti. Per il comportamento degli appunti consulta [privacy e sicurezza](PRIVACY_SICUREZZA.md).
 
