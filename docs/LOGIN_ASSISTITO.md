@@ -1,18 +1,18 @@
 # Login e riconnessione a Contarina SOL
 
-**Versione:** 0.2.6 stabile (e precedenti versioni 0.2.5b2+). Il login vero avviene sempre su [SOL](https://sol.servizicontarina.it/); l'integrazione non riceve la password, non supera reCAPTCHA e non automatizza l'accesso al sito.
+**Versione documentata:** 0.2.9. Il login vero avviene sempre su [SOL](https://sol.servizicontarina.it/); l'integrazione non riceve la password, non supera reCAPTCHA e non automatizza l'accesso al sito.
 
 ## Primo collegamento
 
 1. Home Assistant → **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Contarina SOL**.
-2. Scegli **Collega dal browser**.
+2. Scegli **Accedi a Contarina (consigliato)**.
 3. Premi **Apri sito web**: si apre la pagina di collegamento. Il codice di abbinamento resta visibile nel dialogo Home Assistant.
 4. La prima volta crea il preferito **Invia token a Home Assistant** dalla pagina aperta:
    - **Computer:** mostra la barra dei preferiti del browser e trascina il pulsante **nella barra dei preferiti**, non nel campo indirizzi/ricerca. In Safari per Mac premi ⌘⇧B per mostrare la barra; se appare «Safari non consente JavaScript dal campo di ricerca smart», controlla **Safari → Impostazioni → Sviluppo → Consenti JavaScript dal campo di ricerca smart** (l'opzione potrebbe essere già attiva). Non occorre disabilitare altre protezioni di Safari.
    - **Telefono:** premi **Copia codice del preferito**, aggiungi ai preferiti una pagina qualsiasi, modifica il preferito sostituendone l'URL con il codice copiato. Su Chrome Android cerca poi il nome del preferito nella barra degli indirizzi mentre sei su SOL.
 5. Premi **Apri Contarina SOL**, accedi con le normali credenziali e completa gli eventuali controlli del portale.
 6. Sulla pagina SOL **autenticata** attiva il preferito; se browser/dispositivo sono diversi da quelli che hanno avviato il collegamento, inserisci il codice di abbinamento.
-7. Home Assistant verifica il JWT con SOL; alla prima configurazione seleziona i contratti da monitorare.
+7. Home Assistant verifica il JWT con SOL; alla prima configurazione collega automaticamente l’unica utenza attiva, se presente. Negli altri casi mostra la scelta dei contratti.
 
 Prima di usare il preferito su SOL, verifica che sia stato salvato come segnalibro con indirizzo che inizia per `javascript:`; non incollarne il contenuto in chat o segnalazioni.
 
@@ -60,7 +60,7 @@ mode: single
 
 ## Alternativa: incollare il JWT
 
-Nel menu iniziale o di riconnessione seleziona **Incolla il token manualmente**. Dopo un normale login SOL puoi usare il bookmarklet **Copia token Contarina** in [tools/BOOKMARKLET.txt](../tools/BOOKMARKLET.txt) e incollare il JWT nel campo riservato di Home Assistant. Gli strumenti sviluppatore del browser sono un'ultima alternativa.
+Nel menu iniziale o di riconnessione seleziona **Avanzate: incolla il token manualmente** al primo accesso oppure **Incolla il token manualmente** in riconnessione. Dopo un normale login SOL puoi usare il bookmarklet **Copia token Contarina** in [tools/BOOKMARKLET.txt](../tools/BOOKMARKLET.txt) e incollare il JWT nel campo riservato di Home Assistant. Gli strumenti sviluppatore del browser sono un'ultima alternativa.
 
 Non riportare il JWT in issue, chat, screenshot, cronologie accessibili o servizi di sincronizzazione degli appunti. Per il comportamento degli appunti consulta [privacy e sicurezza](PRIVACY_SICUREZZA.md).
 

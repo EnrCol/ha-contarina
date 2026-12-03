@@ -4,7 +4,7 @@
 
 **Integrazione non ufficiale** per consultare in Home Assistant il calendario della raccolta differenziata, i contenitori, gli svuotamenti e le fatture dello [Sportello Online Contarina (SOL)](https://sol.servizicontarina.it/).
 
-> **Versione stabile 0.2.8 · Home Assistant 2026.11 o successivo.** Progetto indipendente, non sviluppato, affiliato o approvato da Contarina S.p.A. Utilizza API SOL non pubbliche e soggette a modifica. Installa a tuo rischio; conserva i sistemi di raccolta già funzionanti fino al confronto dei dati.
+> **Versione stabile 0.2.9 · Home Assistant 2026.11 o successivo.** Progetto indipendente, non sviluppato, affiliato o approvato da Contarina S.p.A. Utilizza API SOL non pubbliche e soggette a modifica. Installa a tuo rischio; conserva i sistemi di raccolta già funzionanti fino al confronto dei dati.
 
 [![Apri questo repository nel Marketplace di Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=EnrCol&repository=ha-contarina&category=integration)
 
@@ -14,7 +14,7 @@
 - **Contenitori:** tipologia, capacità, svuotamenti dell'anno e data dell'ultimo svuotamento.
 - **Secco:** stima del minimo annuo fatturato per una sola utenza domestica con un unico contenitore Secco attivo da 120 L: componenti SOL + 1. Gli svuotamenti **non sono gratuiti**; la composizione familiare della fattura può essere diversa da quella attuale.
 - **Fatture:** ultima fattura, documenti da verificare, scadenze, storico e totale fatturato per anno. Dalla versione **0.2.7**, un sensore nativo `date` **Scadenza ultima fattura** per ciascuna utenza espone la data SOL della fattura più recente per emissione, con attributi `emissione`, `importo` (totale) e `stato`. Non equivale alla prossima scadenza insoluta. Gli importi fatturati **non sono necessariamente importi da pagare**.
-- **PDF delle fatture (0.2.6):** card Lovelace inclusa (`custom:contarina-invoice-card`) con storico per anno e pulsanti **Apri PDF** (visualizzatore integrato, anche nell'app Companion) e **Scarica PDF**. I PDF vengono scaricati da SOL solo su richiesta e archiviati in `media/contarina/fatture/UTENZA/ANNO/NUMERO_ID.pdf`; il visualizzatore (pdf.js, Apache-2.0) è incluso nell'integrazione e funziona senza internet; l'azione `contarina.download_invoices` scarica tutte le fatture mancanti.
+- **PDF delle fatture (0.2.6):** card Lovelace inclusa (`custom:contarina-invoice-card`) con storico per anno e pulsanti **Apri PDF** (visualizzatore integrato, anche nell'app Companion) e **Scarica PDF**. I PDF vengono scaricati da SOL solo su richiesta e archiviati in `media/contarina/fatture/UTENZA/ANNO/NUMERO_ID.pdf`; il visualizzatore (pdf.js, Apache-2.0) è incluso nell'integrazione e funziona senza internet; l'azione `contarina.download_invoices` scarica tutte le fatture mancanti. Dalla 0.2.9 puoi usare un [archivio PDF su NAS](DASHBOARD_EXAMPLE.md#archivio-pdf-su-nas-facoltativo).
 - **Primo accesso e riconnessione facilitati:** login al sito ufficiale SOL, poi preferito del browser per trasferire il JWT a Home Assistant senza copiarlo manualmente. È disponibile un codice di abbinamento per un altro browser o smartphone.
 - **Sessione:** rinnovo automatico del JWT mentre Home Assistant e SOL restano raggiungibili; se scade, notifica persistente, Riparazioni ed eventuale notifica push configurata.
 
@@ -25,13 +25,13 @@ L'integrazione legge le API SOL con richieste GET: **non paga fatture, non cambi
 **Requisito:** Home Assistant 2026.11.0 o successivo con accesso allo Sportello Online Contarina.
 
 1. Usa il pulsante **Marketplace** qui sopra, oppure apri **Impostazioni → Marketplace → Aggiungi da link** e inserisci `https://github.com/EnrCol/ha-contarina`.
-2. Aggiungi il repository come **integrazione**, installa la release stabile `v0.2.8` e riavvia Home Assistant se richiesto.
+2. Aggiungi il repository come **integrazione**, installa la release stabile `v0.2.9` e riavvia Home Assistant se richiesto.
 3. Apri **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Contarina SOL (unofficial)**.
-4. Seleziona **Collega dal browser** (consigliato). Nella pagina che si apre crea il preferito **Invia token a Home Assistant**, accedi a SOL e usa il preferito dalla pagina SOL autenticata.
+4. Seleziona **Accedi a Contarina (consigliato)**. Nella pagina che si apre crea il preferito **Invia token a Home Assistant**, accedi a SOL e usa il preferito dalla pagina SOL autenticata.
 5. Se il login avviene su un altro browser o dispositivo, inserisci il **codice di abbinamento** mostrato da Home Assistant (monouso, valido 10 minuti).
-6. Seleziona le utenze da monitorare e completa la configurazione.
+6. Se SOL restituisce una sola utenza attiva, Home Assistant la collega automaticamente. Negli altri casi seleziona le utenze da monitorare.
 
-**Alternativa:** scegli **Incolla il token manualmente**. Non incollare mai la password al posto del JWT.
+**Alternativa:** scegli **Avanzate: incolla il token manualmente**. Non incollare mai la password al posto del JWT.
 
 Guide: [installazione e aggiornamenti](MARKETPLACE.md) · [primo login, smartphone e riconnessione](docs/LOGIN_ASSISTITO.md) · [FAQ](docs/FAQ.md).
 
@@ -81,6 +81,8 @@ Il sensore indica la **scadenza della fattura più recente per emissione**, non 
 - Storico di 11 fatture e riepiloghi annuali; sul TEST l'integrazione è caricata e la card PDF è stata confermata funzionante. Stima del minimo Secco verificata nel precedente collaudo.
 - **v0.2.7b1 su Home Assistant TEST 2026.11.0:** nuovo sensore `device_class: date` caricato con scadenza, emissione, importo totale e stato SOL coerenti; aggiunta una sezione di collaudo nella vista *Fatture PDF* con tile scadenza/importo e dettaglio Markdown. Nessun identificativo reale incluso negli esempi pubblici.
 - Confronto del calendario con la precedente fonte ICS per un intervallo campione: 25 date su 25 corrispondenti.
+
+**v0.2.9b1 su Home Assistant TEST:** verificati il primo collegamento con una sola utenza attiva, le 23 entità, la coerenza tra sensori e calendario e i primi rinnovi automatici della sessione. L’archivio NAS è stato collaudato con PDF reali, rilettura e un secondo passaggio senza riscritture.
 
 **Verificato nei test automatici / su istanza simulata:** abbinamento da altro browser, frontend Chrome, simulazione smartphone, gestione delle scadenze, controlli di origine, hassfest e HACS.
 

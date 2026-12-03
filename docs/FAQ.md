@@ -6,7 +6,7 @@
 Il repository può essere aggiunto **direttamente da URL**, anche se non è ancora nel catalogo generale: `https://github.com/EnrCol/ha-contarina`. Home Assistant 2026.11+: **Impostazioni → Marketplace → Aggiungi da link**. Il fatto che non sia presente nella ricerca non significa che non sia installabile.
 
 ### Il primo login richiede ancora di incollare il JWT?
-No, dalla 0.2.5b1 puoi scegliere **Collega dal browser**, effettuare normalmente il login al sito SOL e usare il preferito **Invia token a Home Assistant**. Il copia-incolla resta un'alternativa. Vedi [guida login](LOGIN_ASSISTITO.md).
+No, puoi scegliere **Accedi a Contarina (consigliato)**, effettuare normalmente il login al sito SOL e usare il preferito **Invia token a Home Assistant**. Il copia-incolla resta un'alternativa. Vedi [guida login](LOGIN_ASSISTITO.md).
 
 ### Perché devo usare un preferito? Posso inserire username e password?
 La pagina SOL usa il proprio login e reCAPTCHA. L'integrazione non memorizza password e non automatizza la procedura di accesso. Il preferito legge un token dalla pagina SOL **già autenticata** e lo trasmette alla tua istanza Home Assistant.

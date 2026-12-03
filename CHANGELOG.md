@@ -2,6 +2,13 @@
 
 Le versioni con suffisso `b*` sono **beta**; la 0.2.6 è la prima versione **stabile** del progetto. L'API Contarina SOL resta non pubblica e può cambiare. Le release GitHub sono il riferimento per installazione e downgrade.
 
+## [0.2.9] — Primo accesso semplificato e archivio PDF su NAS
+
+- Il primo accesso dal browser collega automaticamente l’unica utenza attiva quando SOL ne restituisce esattamente una.
+- Il token manuale è disponibile nel percorso avanzato. Il login continua sul sito ufficiale SOL con il preferito di collegamento.
+- Aggiunta la possibilità di archiviare e rileggere i PDF su una condivisione NAS configurata.
+- Promossa la logica della 0.2.9b1 con guide e note aggiornate.
+
 ## [0.2.8] — Correzione: riconnessione dal browser più affidabile
 
 - La pagina di ricezione leggeva solo la parte del corpo già arrivata: se il token arrivava in più

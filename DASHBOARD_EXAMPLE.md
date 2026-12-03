@@ -1,4 +1,4 @@
-# Esempi Lovelace — Contarina SOL 0.2.7
+# Esempi Lovelace — Contarina SOL 0.2.9
 
 La card **`custom:contarina-invoice-card`** è inclusa nell'integrazione; non richiede un secondo repository HACS. Le dashboard sono invece facoltative e non vengono create automaticamente.
 
@@ -16,7 +16,23 @@ title: Fatture Contarina
 
 Senza `entity`, la card trova automaticamente tutti i sensori con attributo `contarina_metric: invoice_history`. Raggruppa per anno e offre i pulsanti **Apri PDF** e **Scarica PDF**. Se imposti `entity`, devi usare l'identificativo reale del sensore *Fatture disponibili*, ottenibile in **Strumenti per sviluppatori → Stati**; il nome dell'entità può avere prefissi diversi a seconda del dispositivo.
 
-I PDF vengono richiesti a SOL soltanto al primo accesso e salvati in `media/contarina/fatture/UTENZA/ANNO/NUMERO_ID.pdf` quando la cartella è scrivibile. In seguito sono serviti dall'archivio locale; una sessione SOL valida è necessaria per scaricare PDF non ancora archiviati. Il visualizzatore include pdf.js 4.10.38: **nessuna CDN necessaria**, ma Home Assistant deve essere raggiungibile.
+I PDF vengono richiesti a SOL soltanto al primo accesso e salvati in `media/contarina/fatture/UTENZA/ANNO/NUMERO_ID.pdf` quando la cartella è scrivibile. In seguito sono serviti dall'archivio configurato. Una sessione SOL valida è necessaria per scaricare PDF non ancora archiviati. Il visualizzatore include pdf.js 4.10.38: **nessuna CDN necessaria**, ma Home Assistant deve essere raggiungibile.
+
+### Archivio PDF su NAS (facoltativo)
+
+1. Monta la condivisione NAS in una sottocartella di `/share` visibile e scrivibile da Home Assistant, per esempio `/share/Contarina`. Mantieni l’accesso alla condivisione riservato agli utenti autorizzati.
+2. Crea nella radice della condivisione un file `.ha-invoice-archive` con il solo testo `contarina`.
+3. Crea o aggiorna `archivio_bollette.json` nella directory di configurazione di Home Assistant, preservando eventuali altre sezioni.
+
+```json
+{
+  "contarina": {
+    "root": "/share/Contarina"
+  }
+}
+```
+
+I nuovi PDF sono archiviati sotto `UTENZA/ANNO/NUMERO_ID.pdf`. Gli archivi esistenti in Media restano al loro posto. Se il NAS è configurato ma il volume o il file di controllo non sono disponibili, l’integrazione segnala l’errore di archiviazione. L’archivio locale rimane il comportamento predefinito per chi non configura il NAS.
 
 ## 2. Dashboard completa (due viste)
 
