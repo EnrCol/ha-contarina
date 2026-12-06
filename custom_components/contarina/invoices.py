@@ -44,7 +44,8 @@ class InvoiceRef:
     ref: str
     invoice: dict[str, Any]
     invoice_id: str
-    filename: str  # "<utenza>/<year>/<number>_<id>.pdf"
+    filename: str  # "<utenza>/<year>/<number>_<id>.pdf" (local media archive, legacy NAS name)
+    nas_name: str  # "<year>/<YYYY-MM-DD>-bolletta-rifiuti-contarina-<number>-<id>.pdf"
 
 
 def archive_root(hass: HomeAssistant) -> Path:
@@ -60,11 +61,24 @@ async def nas_archive(hass: HomeAssistant) -> InvoiceArchive | None:
         raise InvoiceError("storage", str(err)) from None
 
 
-async def archived_name(hass: HomeAssistant, archive: InvoiceArchive | None, relative: str) -> str:
+async def archived_name(hass: HomeAssistant, archive: InvoiceArchive | None, target: InvoiceRef) -> str:
+    """Relative path of the invoice in the active archive.
+
+    On the NAS the name follows the shared scheme of the other utilities; a file archived
+    before 0.2.10 under the legacy name is still found, so it is never downloaded twice.
+    """
     if archive is None:
-        return relative
+        return target.filename
+
+    def _resolve() -> Path:
+        current = archive.filename(target.nas_name)
+        if current.is_file():
+            return current
+        legacy = archive.filename(target.filename)
+        return legacy if legacy.is_file() else current
+
     try:
-        path = await hass.async_add_executor_job(archive.filename, relative)
+        path = await hass.async_add_executor_job(_resolve)
     except InvoiceArchiveUnavailable as err:
         raise InvoiceError("storage", str(err)) from None
     return path.relative_to(archive.root).as_posix()
@@ -81,6 +95,21 @@ def _relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) -> str | 
     return f"{ref}/{issued.year}/{stem}_{invoice_id}.pdf"
 
 
+def _nas_name(invoice: dict[str, Any], invoice_id: str) -> str | None:
+    """NAS name shared with the other utilities: ANNO/AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>-<id>.pdf.
+
+    The SOL id stays in the name because there is no per-utenza folder on the NAS.
+    """
+    if not INVOICE_ID_RE.fullmatch(invoice_id):
+        return None
+    issued = date_only(invoice.get("data_emissione"))
+    if issued is None or not 2000 <= issued.year <= 2100:
+        return None
+    number = str(invoice.get("numero_fattura") or "").strip()
+    stem = number.lower() if SAFE_INVOICE_NUMBER.fullmatch(number) else "fattura"
+    return f"{issued.year}/{issued.isoformat()}-bolletta-rifiuti-contarina-{stem}-{invoice_id}.pdf"
+
+
 def _targets(hass: HomeAssistant):
     for entry in hass.config_entries.async_loaded_entries(DOMAIN):
         coordinator = getattr(entry, "runtime_data", None)
@@ -90,8 +119,9 @@ def _targets(hass: HomeAssistant):
                 if invoice_id is None or invoice.get("file_esistente") != 1:
                     continue
                 name = _relative_name(str(ref), invoice, invoice_id)
-                if name is not None:
-                    yield InvoiceRef(coordinator, str(ref), invoice, invoice_id, name)
+                nas_name = _nas_name(invoice, invoice_id)
+                if name is not None and nas_name is not None:
+                    yield InvoiceRef(coordinator, str(ref), invoice, invoice_id, name, nas_name)
 
 
 def find_invoice(hass: HomeAssistant, ref: str, invoice_id: str) -> InvoiceRef | None:
@@ -184,7 +214,7 @@ async def async_get_pdf(hass: HomeAssistant, target: InvoiceRef) -> tuple[Path |
     """
     archive = await nas_archive(hass)
     root = archive.root if archive else archive_root(hass)
-    relative = await archived_name(hass, archive, target.filename)
+    relative = await archived_name(hass, archive, target)
     path = await hass.async_add_executor_job(local_file, root, relative)
     if path is not None:
         return path, None
@@ -215,7 +245,7 @@ async def async_download_missing(hass: HomeAssistant, only_id: str | None = None
     counters = {"saved": 0, "present": 0, "errors": 0}
     async with hass.data.setdefault(DATA_LOCK, asyncio.Lock()):
         for target in targets:
-            relative = await archived_name(hass, archive, target.filename)
+            relative = await archived_name(hass, archive, target)
             if await hass.async_add_executor_job(local_file, root, relative):
                 counters["present"] += 1
                 continue
