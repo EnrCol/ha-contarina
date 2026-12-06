@@ -2,6 +2,12 @@
 
 Le versioni con suffisso `b*` sono **beta**; la 0.2.6 è la prima versione **stabile** del progetto. L'API Contarina SOL resta non pubblica e può cambiare. Le release GitHub sono il riferimento per installazione e downgrade.
 
+## [0.2.10] — Nomi dei PDF sul NAS come le altre utenze
+
+- Sul NAS i PDF sono salvati come `ANNO/AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>-<id>.pdf`, senza la cartella per utenza.
+- I file archiviati con il nome precedente (`<utenza>/<anno>/<numero>_<id>.pdf`) vengono ancora trovati: non vengono riscaricati e la card li apre.
+- L'archivio locale in Media mantiene la struttura precedente.
+
 ## [0.2.9] — Primo accesso semplificato e archivio PDF su NAS
 
 - Il primo accesso dal browser collega automaticamente l’unica utenza attiva quando SOL ne restituisce esattamente una.

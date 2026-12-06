@@ -372,3 +372,45 @@ async def test_viewer_works_fully_offline_in_chrome(hass, hass_client, hass_acce
             assert painted
             await browser.close()
     assert external == []  # nothing loaded from CDNs or any other host
+
+
+def _nas(hass, tmp_path, monkeypatch, index=None):
+    from custom_components.contarina import invoice_archive
+    share = tmp_path / "share"
+    nas = share / "Contarina"
+    nas.mkdir(parents=True)
+    (nas / ".ha-invoice-archive").write_text("contarina\n")
+    if index is not None:
+        (nas / ".ha-invoice-index.json").write_text(json.dumps(index))
+    monkeypatch.setattr(invoice_archive, "_SHARE", share.resolve())
+    with open(hass.config.path("archivio_bollette.json"), "w", encoding="utf-8") as config:
+        json.dump({"contarina": {"root": str(nas)}}, config)
+    return nas
+
+
+async def test_nas_uses_shared_name_without_utenza_folder(hass, loaded, tmp_path, monkeypatch):
+    nas = _nas(hass, tmp_path, monkeypatch)
+    with patch(PDF_API, AsyncMock(return_value=PDF)) as api:
+        await hass.services.async_call("contarina", "download_invoices", {}, blocking=True)
+        assert api.await_count == 2
+        assert sorted(p.relative_to(nas).as_posix() for p in nas.rglob("*.pdf")) == [
+            "2025/2025-02-01-bolletta-rifiuti-contarina-2025000777-9002.pdf",
+            "2026/2026-03-10-bolletta-rifiuti-contarina-2026000123-9001.pdf"]
+        await hass.services.async_call("contarina", "download_invoices", {}, blocking=True)
+        assert api.await_count == 2
+
+
+async def test_nas_legacy_and_indexed_files_are_not_downloaded_again(hass, hass_client, loaded, tmp_path, monkeypatch):
+    nas = _nas(hass, tmp_path, monkeypatch, {
+        "2025/2025-02-01-bolletta-rifiuti-contarina-2025000777-9002.pdf": "manuale.pdf"})
+    (nas / "manuale.pdf").write_bytes(PDF)
+    legacy = nas / "123" / "2026" / "2026000123_9001.pdf"
+    legacy.parent.mkdir(parents=True)
+    legacy.write_bytes(PDF)
+    with patch(PDF_API, AsyncMock(return_value=PDF)) as api:
+        await hass.services.async_call("contarina", "download_invoices", {}, blocking=True)
+        client = await hass_client()
+        assert (await client.get("/api/contarina/invoice/123/9001")).status == 200
+        assert api.await_count == 0
+    assert sorted(p.relative_to(nas).as_posix() for p in nas.rglob("*.pdf")) == [
+        "123/2026/2026000123_9001.pdf", "manuale.pdf"]
