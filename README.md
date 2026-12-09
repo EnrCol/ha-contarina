@@ -45,6 +45,8 @@ title: Fatture Contarina
 # entity: sensor.INSERISCI_ID_FATTURE_DISPONIBILI  # facoltativo, per una sola utenza
 ```
 
+Nella beta 0.2.11b1, **Scarica PDF** usa un URL HA firmato temporaneo; **Download alternativo** mantiene il metodo blob. Vedi [collaudo beta](docs/mobile-pdf-beta.md).
+
 La card individua automaticamente le utenze configurate, mostra le fatture raggruppate per anno e offre **Apri PDF** / **Scarica PDF**. La proprietà `entity` è opzionale se desideri limitare la vista a un solo sensore *Fatture disponibili*: copia l'`entity_id` effettivo da **Strumenti per sviluppatori → Stati**; il prefisso dipende dal nome delle entità e non va indovinato.
 
 Per una **dashboard completa a due viste**, con raccolta, svuotamenti, storico annuale e pulsante per archiviare i PDF, usa [DASHBOARD_EXAMPLE.md](DASHBOARD_EXAMPLE.md). La guida include **la card di collaudo con due tile** (scadenza e importo) e un riepilogo automatico delle **scadenze delle ultime fatture** per più utenze. Gli importi e gli identificativi di fattura sono dati personali: proteggi l'**intera istanza** e gli account HA; la sola restrizione di una dashboard non limita gli endpoint API.

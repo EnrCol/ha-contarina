@@ -42,6 +42,12 @@ def coordinator_data():
 
 
 @pytest.fixture
+def hass_config_dir(tmp_path):
+    """Keep NAS test configuration isolated between tests."""
+    return str(tmp_path)
+
+
+@pytest.fixture
 async def loaded(hass, tmp_path):
     hass.config.media_dirs = {"local": str(tmp_path)}
     entry = MockConfigEntry(domain="contarina", unique_id="ACC1",
@@ -414,3 +420,24 @@ async def test_nas_legacy_and_indexed_files_are_not_downloaded_again(hass, hass_
         assert api.await_count == 0
     assert sorted(p.relative_to(nas).as_posix() for p in nas.rglob("*.pdf")) == [
         "123/2026/2026000123_9001.pdf", "manuale.pdf"]
+
+async def test_native_signed_download_is_authenticated(hass, hass_client_no_auth, hass_access_token, loaded):
+    from datetime import timedelta
+    from homeassistant.components.http.auth import async_sign_path
+
+    refresh = hass.auth.async_validate_access_token(hass_access_token)
+    assert refresh is not None
+    path = "/api/contarina/invoice/123/9001?download=1"
+    signed = async_sign_path(hass, path, timedelta(seconds=120), refresh_token_id=refresh.id)
+    expired = async_sign_path(hass, path, timedelta(seconds=-1), refresh_token_id=refresh.id)
+    client = await hass_client_no_auth()
+    with patch(PDF_API, AsyncMock(return_value=PDF)) as api:
+        assert (await client.get(path)).status == 401
+        assert (await client.get(expired)).status == 401
+        assert (await client.get(signed.replace("/9001?", "/9002?"))).status == 401
+        assert api.await_count == 0
+        response = await client.get(signed)
+        assert response.status == 200, await response.text()
+        assert await response.read() == PDF
+        assert response.headers["Content-Disposition"].startswith("attachment;")
+        assert response.headers["Cache-Control"] == "no-store, private"
