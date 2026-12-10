@@ -110,3 +110,16 @@ Approfondimenti: [privacy e sicurezza](docs/PRIVACY_SICUREZZA.md) · [specifica 
 - Codice sorgente e test aperti; licenza [MIT](LICENSE).
 
 **Contarina S.p.A. non fornisce assistenza per questa integrazione non ufficiale.**
+
+## Ambito e manutenzione
+
+Questa integrazione è considerata **completa**. Gli interventi futuri riguardano solo:
+
+- bug e regressioni;
+- modifiche del portale del fornitore;
+- compatibilità con le nuove versioni di Home Assistant;
+- funzionalità realmente utili a un numero significativo di utenti.
+
+Non vengono accettate personalizzazioni per singoli casi o nuove opzioni di configurazione
+che aumentano la complessità senza un beneficio generale. L'obiettivo è un'integrazione
+affidabile e semplice da mantenere.
