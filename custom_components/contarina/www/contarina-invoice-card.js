@@ -141,10 +141,7 @@ class ContarinaInvoiceCard extends HTMLElement {
             const download = this._e("button", "", "Scarica PDF");
             download.type = "button";
             download.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, download, true));
-            const alternate = this._e("button", "", "Download alternativo");
-            alternate.type = "button";
-            alternate.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, alternate, true, true));
-            buttons.append(open, download, alternate);
+            buttons.append(open, download);
             row.appendChild(buttons);
           } else {
             row.appendChild(this._e("span", "secondary", "PDF non disponibile"));
@@ -161,7 +158,7 @@ class ContarinaInvoiceCard extends HTMLElement {
     this.shadowRoot.appendChild(card);
   }
 
-  async _openPdf(utenza, invoiceId, label, button, download, useBlob = false) {
+  async _openPdf(utenza, invoiceId, label, button, download) {
     if (!/^[1-9][0-9]{0,11}$/.test(invoiceId) || !/^[A-Za-z0-9_-]{1,64}$/.test(utenza)) {
       this._message.textContent = "Identificativo fattura non valido.";
       this._message.classList.add("error");
@@ -184,13 +181,13 @@ class ContarinaInvoiceCard extends HTMLElement {
         throw new Error("Frontend HA senza fetchWithAuth");
       }
       const path = "/api/contarina/invoice/" + encodeURIComponent(utenza) + "/" + invoiceId;
-      if (download && !useBlob) {
+      if (download) {
         try {
           await this._downloadSigned(path, "contarina_" + number + ".pdf");
-          this._message.textContent = "Richiesta di download inviata. Se il file non compare, usa Download alternativo.";
+          this._message.textContent = "Richiesta di download inviata.";
           return;
         } catch (_signError) {
-          this._message.textContent = "Download diretto non disponibile. Provo il metodo alternativo.";
+          this._message.textContent = "Firma non disponibile. Provo il download di riserva.";
         }
       }
       const response = await this._hass.fetchWithAuth(
@@ -283,7 +280,7 @@ class ContarinaInvoiceCard extends HTMLElement {
     if (message === "Risposta non PDF" || message === "Contenuto PDF non valido") {
       return message + ". Verifica anche eventuali redirect del proxy.";
     }
-    return "PDF non riuscito. Controlla la connessione o prova il download alternativo.";
+    return "PDF non riuscito. Controlla la connessione e riprova.";
   }
 
   async _loadPdfJs() {
