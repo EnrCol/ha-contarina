@@ -79,11 +79,19 @@
   "services": {
     "download_invoices": {
       "name": "Scarica fatture",
-      "description": "Salva nella cartella Media di Home Assistant (contarina/fatture/ANNO/) i PDF delle fatture Contarina disponibili, saltando quelli già presenti. Senza ID scarica tutte le fatture mancanti.",
+      "description": "Salva i PDF delle fatture Contarina disponibili, saltando quelli già presenti: nell'archivio NAS se configurato, altrimenti in Media (contarina/fatture/UTENZA/ANNO/). Senza filtri scarica tutte le fatture mancanti. Restituisce il conteggio dei PDF salvati, già presenti e non scaricati.",
       "fields": {
+        "config_entry_id": {
+          "name": "Account Contarina",
+          "description": "Account da usare. Lascia vuoto per tutti."
+        },
+        "invoice_number": {
+          "name": "Numero fattura",
+          "description": "Numero della singola fattura. Lascia vuoto per tutte."
+        },
         "invoice_id": {
           "name": "ID fattura",
-          "description": "Identificativo SOL della singola fattura (campo id nello storico). Lascia vuoto per tutte."
+          "description": "Identificativo SOL della singola fattura (campo id nello storico). Alternativo al numero."
         }
       }
     }

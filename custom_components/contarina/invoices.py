@@ -254,13 +254,23 @@ async def async_get_pdf(hass: HomeAssistant, target: InvoiceRef) -> tuple[Path |
         return (path, None) if path is not None else (None, data)
 
 
-async def async_download_missing(hass: HomeAssistant, only_id: str | None = None) -> dict[str, int]:
+async def async_download_missing(
+    hass: HomeAssistant,
+    only_id: str | None = None,
+    *,
+    entry_id: str | None = None,
+    number: str | None = None,
+) -> dict[str, int]:
     """Archive every missing PDF (or one). Returns saved / present / errors counters."""
     targets = all_invoices(hass)
+    if entry_id:
+        targets = [t for t in targets if t.coordinator.config_entry.entry_id == entry_id]
+    if number:
+        targets = [t for t in targets if str(t.invoice.get("numero_fattura") or "").strip() == number]
     if only_id:
         targets = [t for t in targets if t.invoice_id == only_id]
-        if not targets:
-            raise InvoiceError("not_found", "Fattura non trovata o senza PDF su Contarina SOL")
+    if (only_id or number) and not targets:
+        raise InvoiceError("not_found", "Fattura non trovata o senza PDF su Contarina SOL")
     archive = await nas_archive(hass)
     root = archive.root if archive else archive_root(hass)
     counters = {"saved": 0, "present": 0, "errors": 0}

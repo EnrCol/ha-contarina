@@ -2,10 +2,6 @@
 from __future__ import annotations
 from pathlib import Path
 
-from homeassistant.components.frontend import add_extra_js_url
-from homeassistant.components.http import StaticPathConfig
-from homeassistant.components.lovelace.const import LOVELACE_DATA
-from homeassistant.components.lovelace.resources import ResourceStorageCollection
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -16,6 +12,7 @@ from homeassistant.helpers.event import async_track_time_change, async_track_tim
 from .alerts import async_session_expired, async_session_restored
 from .api import ContarinaApi, ContarinaAuthError, ContarinaConnectionError
 from .auth import ContarinaSession
+from .card_resource import async_register_card, async_unregister_card
 from .const import CARD_URL_PATH, DOMAIN, TOKEN_REFRESH_INTERVAL
 from .coordinator import ContarinaCoordinator
 from .invoice_view import async_register_invoice_features
@@ -23,35 +20,12 @@ from .reconnect import async_register_views
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.CALENDAR]
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-CARD_VERSION = "0.2.11b3"
-
-
-async def _async_register_card(hass: HomeAssistant) -> None:
-    """Bundled Lovelace card: static path + storage resource (YAML mode: extra JS url)."""
-    www = Path(__file__).parent / "www"
-    await hass.http.async_register_static_paths([
-        StaticPathConfig(CARD_URL_PATH, str(www / "contarina-invoice-card.js"), False),
-        # Bundled pdf.js (versioned URL, immutable content): cacheable.
-        StaticPathConfig("/contarina_static/pdfjs", str(www / "pdfjs"), True),
-    ])
-    card_url = f"{CARD_URL_PATH}?v={CARD_VERSION}"
-    lovelace_data = hass.data.get(LOVELACE_DATA)
-    resources = lovelace_data.resources if lovelace_data else None
-    if isinstance(resources, ResourceStorageCollection):
-        await resources.async_get_info()
-        existing = next((item for item in resources.async_items()
-                         if (item.get("url") or "").split("?")[0] == CARD_URL_PATH), None)
-        if existing is None:
-            await resources.async_create_item({"res_type": "module", "url": card_url})
-        elif existing.get("url") != card_url or existing.get("type") != "module":
-            await resources.async_update_item(existing["id"], {"res_type": "module", "url": card_url})
-    else:
-        add_extra_js_url(hass, card_url)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Once per HA run: invoice card, authenticated PDF view and download action."""
-    await _async_register_card(hass)
+    await async_register_card(hass, CARD_URL_PATH, Path(__file__).parent / "www" / "contarina-invoice-card.js",
+                              "/contarina_static/pdfjs")
     async_register_invoice_features(hass)
     return True
 
@@ -96,3 +70,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Last Contarina account removed: drop the dashboard resource of the bundled card."""
+    if not any(other.entry_id != entry.entry_id for other in hass.config_entries.async_entries(DOMAIN)):
+        await async_unregister_card(hass, CARD_URL_PATH)

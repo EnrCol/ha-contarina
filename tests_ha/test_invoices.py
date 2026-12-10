@@ -127,6 +127,11 @@ async def test_download_service_archives_missing_and_skips_existing(hass, loaded
         assert api.await_count == 2  # nothing re-downloaded
         await hass.services.async_call("contarina", "download_invoices", {"invoice_id": "9001"}, blocking=True)
         assert api.await_count == 2
+        # Same response as the other utility integrations; filter by invoice number.
+        result = await hass.services.async_call(
+            "contarina", "download_invoices", {"invoice_number": "2026000123"}, blocking=True, return_response=True
+        )
+        assert result == {"saved": 0, "present": 1, "failed": 0}
 
 
 async def test_download_service_errors(hass, loaded):
@@ -339,6 +344,8 @@ async def test_viewer_works_fully_offline_in_chrome(hass, hass_client, hass_acce
             await page.goto(base + "/contarina_static/contarina-invoice-card.js")  # same origin as HA
             await page.set_content("<html><body></body></html>")
             await page.add_script_tag(type="module", content="""
+              // The HA frontend root element: the card is defined once it exists.
+              customElements.define('home-assistant', class extends HTMLElement {});
               await import('/contarina_static/contarina-invoice-card.js');
               const card = document.createElement('contarina-invoice-card');
               card.setConfig({});
