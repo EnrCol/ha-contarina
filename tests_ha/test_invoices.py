@@ -463,3 +463,22 @@ async def test_legacy_local_file_is_reused_without_rename(hass, hass_client, loa
         await hass.services.async_call("contarina", "download_invoices", {"invoice_id": "9001"}, blocking=True)
         assert api.await_count == 0
     assert list(root.rglob("*.pdf")) == [old]
+
+
+async def test_notify_option_warning_only_when_set(hass, loaded):
+    """The notify option is removed in the next release: Repairs warns only who set it."""
+    from homeassistant.helpers import issue_registry as ir
+    entry, _ = loaded
+    issue_id = f"notify_option_{entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue("contarina", issue_id) is None
+    with patch("custom_components.contarina.coordinator.ContarinaCoordinator._async_update_data",
+               AsyncMock(return_value=coordinator_data())):
+        hass.config_entries.async_update_entry(entry, options={"notify_service": "mobile_app_test"})
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+        issue = ir.async_get(hass).async_get_issue("contarina", issue_id)
+        assert issue is not None and issue.translation_placeholders["service"] == "notify.mobile_app_test"
+        hass.config_entries.async_update_entry(entry, options={"notify_service": ""})
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue("contarina", issue_id) is None

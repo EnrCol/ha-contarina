@@ -71,7 +71,7 @@
           "poll_interval_hours": "Data update interval (hours)",
           "billing_interval_hours": "Billing update interval (hours)",
           "include_condominium": "Include shared condominium bins",
-          "notify_service": "Push notification when the session expires (optional)"
+          "notify_service": "Push notification when the session expires (being removed)"
         }
       }
     }
@@ -94,6 +94,12 @@
           "description": "SOL identifier of a single invoice (id field in the history). Alternative to the number."
         }
       }
+    }
+  },
+  "issues": {
+    "notify_option": {
+      "title": "Contarina: notification option being removed",
+      "description": "The next release removes the option that sends the expired session to {service}. The expired session is still reported in Repairs and with a Home Assistant notification. To keep the push notification, create an automation triggered by the event {event} with the action {service}, then set the option to «—»."
     }
   }
 }
