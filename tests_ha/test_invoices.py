@@ -88,9 +88,9 @@ async def test_fetch_on_first_view_then_serve_from_archive(hass, hass_client, lo
         assert r.headers["Content-Disposition"].startswith("inline;")
         assert r.headers["Cache-Control"] == "no-store, private"
         assert api.await_args.args[:2] == ("123", "9001")
-        assert (root / "123" / "2026" / "2026000123_9001.pdf").read_bytes() == PDF
+        assert (root / "123" / "2026" / "2026-03-10-bolletta-rifiuti-contarina-2026000123-9001.pdf").read_bytes() == PDF
         r = await client.get("/api/contarina/invoice/123/9001?download=1")
-        assert r.status == 200 and r.headers["Content-Disposition"].startswith("attachment;")
+        assert r.status == 200 and r.headers["Content-Disposition"] == 'attachment; filename="2026-03-10-bolletta-rifiuti-contarina-2026000123-9001.pdf"'
         assert await r.read() == PDF
     assert api.await_count == 1  # second request served from the local archive
 
@@ -122,7 +122,7 @@ async def test_download_service_archives_missing_and_skips_existing(hass, loaded
         await hass.services.async_call("contarina", "download_invoices", {}, blocking=True)
         assert api.await_count == 2  # 9003 has no PDF on SOL
         assert sorted(p.relative_to(root).as_posix() for p in root.rglob("*.pdf")) == [
-            "123/2025/2025000777_9002.pdf", "123/2026/2026000123_9001.pdf"]
+            "123/2025/2025-02-01-bolletta-rifiuti-contarina-2025000777-9002.pdf", "123/2026/2026-03-10-bolletta-rifiuti-contarina-2026000123-9001.pdf"]
         await hass.services.async_call("contarina", "download_invoices", {}, blocking=True)
         assert api.await_count == 2  # nothing re-downloaded
         await hass.services.async_call("contarina", "download_invoices", {"invoice_id": "9001"}, blocking=True)
@@ -266,8 +266,8 @@ async def test_same_invoice_number_or_id_on_two_utenze_never_share_a_pdf(hass, h
             assert await r.read() == expected
     assert api.await_count == 4
     files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*.pdf"))
-    assert files == ["111/2026/2026000123_9001.pdf", "111/2026/X1_7000.pdf",
-                     "222/2026/2026000123_9555.pdf", "222/2026/X1_7000.pdf"]
+    assert files == ["111/2026/2026-01-01-bolletta-rifiuti-contarina-x1-7000.pdf", "111/2026/2026-03-10-bolletta-rifiuti-contarina-2026000123-9001.pdf",
+                     "222/2026/2026-01-01-bolletta-rifiuti-contarina-x1-7000.pdf", "222/2026/2026-03-10-bolletta-rifiuti-contarina-2026000123-9555.pdf"]
 
 
 async def test_concurrent_requests_fetch_once_and_serve_same_file(hass, hass_client, loaded):
@@ -439,5 +439,20 @@ async def test_native_signed_download_is_authenticated(hass, hass_client_no_auth
         response = await client.get(signed)
         assert response.status == 200, await response.text()
         assert await response.read() == PDF
-        assert response.headers["Content-Disposition"].startswith("attachment;")
+        assert response.headers["Content-Disposition"] == 'attachment; filename="2026-03-10-bolletta-rifiuti-contarina-2026000123-9001.pdf"'
         assert response.headers["Cache-Control"] == "no-store, private"
+
+
+async def test_legacy_local_file_is_reused_without_rename(hass, hass_client, loaded):
+    _, root = loaded
+    old = root / "123" / "2026" / "2026000123_9001.pdf"
+    old.parent.mkdir(parents=True)
+    old.write_bytes(PDF)
+    client = await hass_client()
+    with patch(PDF_API, AsyncMock(return_value=PDF)) as api:
+        response = await client.get("/api/contarina/invoice/123/9001?download=1")
+        assert response.status == 200 and await response.read() == PDF
+        assert response.headers["Content-Disposition"] == 'attachment; filename="2026-03-10-bolletta-rifiuti-contarina-2026000123-9001.pdf"'
+        await hass.services.async_call("contarina", "download_invoices", {"invoice_id": "9001"}, blocking=True)
+        assert api.await_count == 0
+    assert list(root.rglob("*.pdf")) == [old]

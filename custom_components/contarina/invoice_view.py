@@ -47,7 +47,7 @@ class ContarinaInvoicePDFView(HomeAssistantView):
                                      status=_STATUS.get(err.reason, 503),
                                      headers={"Cache-Control": "no-store"})
         disposition = "attachment" if request.query.get("download") == "1" else "inline"
-        filename = target.filename.rsplit("/", 1)[-1]  # "AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>.pdf"
+        filename = target.filename.rsplit("/", 1)[-1]  # "AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>-<id>.pdf"
         headers = {**PDF_HEADERS, "Content-Disposition": f'{disposition}; filename="{filename}"'}
         if path is not None:
             return web.FileResponse(path, headers=headers)

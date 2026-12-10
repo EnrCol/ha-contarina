@@ -160,12 +160,12 @@ class ContarinaInvoiceCard extends HTMLElement {
   }
 
   _fileName(invoice) {
-    // Same name as the server archive: AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>.pdf
+    // Same name as the server archive: AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>-<id>.pdf
     const id = String(invoice.id || "");
     const date = /^\d{4}-\d{2}-\d{2}/.exec(String(invoice.emissione || ""));
     const number = String(invoice.numero || "").trim();
-    const stem = /^[A-Za-z0-9_-]{1,64}$/.test(number) ? number.toLowerCase() : "fattura-" + id;
-    return date ? date[0] + "-bolletta-rifiuti-contarina-" + stem + ".pdf"
+    const stem = /^[A-Za-z0-9_-]{1,64}$/.test(number) ? number.toLowerCase() : "fattura";
+    return date ? date[0] + "-bolletta-rifiuti-contarina-" + stem + "-" + id + ".pdf"
                 : "contarina_" + (number || id) + ".pdf";
   }
 

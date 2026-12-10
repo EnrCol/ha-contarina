@@ -75,7 +75,9 @@ test("signing failure falls back to authenticated fetch", async () => {
       }
     };
     const btn = {textContent: "Scarica PDF", disabled: false};
-    await c._openPdf("123", "9001", "TEST", btn, true);
+    const filename = c._fileName({id: "9001", numero: "TEST", emissione: "2026-03-10"});
+    assert.equal(filename, "2026-03-10-bolletta-rifiuti-contarina-test-9001.pdf");
+    await c._openPdf("123", "9001", "TEST", btn, true, filename);
     assert.equal(signs, 1);
     assert.equal(fetches, 1);
     assert.match(c._message.textContent, /HTTP 403/);
@@ -105,12 +107,14 @@ test("default uses native download; signing failure preserves blob download", as
     };
     clicked.length = 0;
     const btn = {textContent: "Scarica PDF", disabled: false};
-    await c._openPdf("123", "9001", "TEST", btn, true);
+    const filename = c._fileName({id: "9001", numero: "TEST", emissione: "2026-03-10"});
+    assert.equal(filename, "2026-03-10-bolletta-rifiuti-contarina-test-9001.pdf");
+    await c._openPdf("123", "9001", "TEST", btn, true, filename);
     assert.equal(signs, 1);
     assert.equal(fetches, alternate ? 1 : 0);
     assert.equal(clicked.length, 1);
     assert.equal(clicked[0].href, alternate ? "blob:test-pdf" : path + "?download=1&authSig=fake");
-    assert.equal(clicked[0].download, "contarina_TEST.pdf");
+    assert.equal(clicked[0].download, filename);
     assert.equal(btn.disabled, false);
   }
 });

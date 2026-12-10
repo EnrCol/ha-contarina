@@ -2,11 +2,11 @@
 
 PDFs are fetched only on explicit request (card button or `contarina.download_invoices`),
 never by the periodic refresh. Files are stored under the Home Assistant local media
-folder (`<media>/contarina/fatture/<year>/<number>.pdf`), so they are also visible in
+folder (`<media>/contarina/fatture/<utenza>/<year>/<date>-bolletta-rifiuti-contarina-<number>-<id>.pdf`), so they are also visible in
 Media → My media. Never log tokens, URLs, invoice identifiers or document contents.
 
 Archive layout is unique per utenza and SOL invoice id:
-`<media>/contarina/fatture/<utenza>/<year>/<number>_<id>.pdf`.
+`<media>/contarina/fatture/<utenza>/<year>/<date>-bolletta-rifiuti-contarina-<number>-<id>.pdf`.
 """
 from __future__ import annotations
 
@@ -44,9 +44,9 @@ class InvoiceRef:
     ref: str
     invoice: dict[str, Any]
     invoice_id: str
-    filename: str  # "<utenza>/<year>/<YYYY-MM-DD>-bolletta-rifiuti-contarina-<number>.pdf" (local media)
+    filename: str  # "<utenza>/<year>/<YYYY-MM-DD>-bolletta-rifiuti-contarina-<number>-<id>.pdf" (local media)
     nas_name: str  # "<year>/<YYYY-MM-DD>-bolletta-rifiuti-contarina-<number>-<id>.pdf"
-    legacy_name: str = ""  # "<utenza>/<year>/<number>_<id>.pdf": local name before 0.2.12
+    legacy_name: str = ""  # "<utenza>/<year>/<number>_<id>.pdf": local name through 0.2.11b2
 
 
 def archive_root(hass: HomeAssistant) -> Path:
@@ -85,7 +85,7 @@ async def archived_name(hass: HomeAssistant, archive: InvoiceArchive | None, tar
         current = archive.filename(target.nas_name)
         if current.is_file():
             return current
-        legacy = archive.filename(target.filename)
+        legacy = archive.filename(target.legacy_name or target.filename)
         return legacy if legacy.is_file() else current
 
     try:
@@ -96,7 +96,7 @@ async def archived_name(hass: HomeAssistant, archive: InvoiceArchive | None, tar
 
 
 def _legacy_relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) -> str | None:
-    """Local name used up to 0.2.11: <utenza>/<year>/<number>_<id>.pdf."""
+    """Local name used through 0.2.11b2: <utenza>/<year>/<number>_<id>.pdf."""
     if not REF_RE.fullmatch(str(ref)) or not INVOICE_ID_RE.fullmatch(invoice_id):
         return None
     issued = date_only(invoice.get("data_emissione"))
@@ -108,19 +108,11 @@ def _legacy_relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) ->
 
 
 def _relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) -> str | None:
-    """Local media name: <utenza>/<year>/AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>.pdf.
-
-    The utenza folder keeps contracts apart; the SOL id is added only when the
-    invoice number is missing, so two invoices of the same day never collide.
-    """
-    if not REF_RE.fullmatch(str(ref)) or not INVOICE_ID_RE.fullmatch(invoice_id):
+    """Use the same readable basename as NAS; preserve SOL id uniqueness."""
+    if not REF_RE.fullmatch(str(ref)):
         return None
-    issued = date_only(invoice.get("data_emissione"))
-    if issued is None or not 2000 <= issued.year <= 2100:
-        return None
-    number = str(invoice.get("numero_fattura") or "").strip()
-    stem = number.lower() if SAFE_INVOICE_NUMBER.fullmatch(number) else f"fattura-{invoice_id}"
-    return f"{ref}/{issued.year}/{issued.isoformat()}-bolletta-rifiuti-contarina-{stem}.pdf"
+    name = _nas_name(invoice, invoice_id)
+    return f"{ref}/{name}" if name is not None else None
 
 
 def _nas_name(invoice: dict[str, Any], invoice_id: str) -> str | None:

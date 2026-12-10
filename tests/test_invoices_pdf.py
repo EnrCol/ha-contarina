@@ -137,8 +137,8 @@ class ApiPdfTest(unittest.TestCase):
 
 class ArchiveTest(unittest.TestCase):
     def test_relative_name_is_unique_per_utenza_and_id(self):
-        self.assertEqual(invoices._relative_name("123", inv(), "9001"), "123/2026/2026000123_9001.pdf")
-        self.assertEqual(invoices._relative_name("123", inv(numero_fattura=""), "9001"), "123/2026/fattura_9001.pdf")
+        self.assertEqual(invoices._relative_name("123", inv(), "9001"), "123/2026/2026-03-10-bolletta-rifiuti-contarina-2026000123-9001.pdf")
+        self.assertEqual(invoices._relative_name("123", inv(numero_fattura=""), "9001"), "123/2026/2026-03-10-bolletta-rifiuti-contarina-fattura-9001.pdf")
         self.assertIsNone(invoices._relative_name("123", inv(data_emissione=None), "9001"))
         self.assertIsNone(invoices._relative_name("../x", inv(), "9001"))
         # same invoice number on two utenze, or same number with different ids: never the same file
