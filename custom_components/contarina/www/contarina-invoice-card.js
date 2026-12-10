@@ -134,13 +134,14 @@ class ContarinaInvoiceCard extends HTMLElement {
           if (invoice.pdf_disponibile === true && /^[1-9][0-9]{0,11}$/.test(String(invoice.id || "")) &&
               /^[A-Za-z0-9_-]{1,64}$/.test(utenza)) {
             const label = invoice.numero || invoice.id;
+            const fileName = this._fileName(invoice);
             const buttons = this._e("div", "pdf-actions");
             const open = this._e("button", "", "Apri PDF");
             open.type = "button";
-            open.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, open, false));
+            open.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, open, false, fileName));
             const download = this._e("button", "", "Scarica PDF");
             download.type = "button";
-            download.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, download, true));
+            download.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, download, true, fileName));
             buttons.append(open, download);
             row.appendChild(buttons);
           } else {
@@ -158,13 +159,25 @@ class ContarinaInvoiceCard extends HTMLElement {
     this.shadowRoot.appendChild(card);
   }
 
-  async _openPdf(utenza, invoiceId, label, button, download) {
+  _fileName(invoice) {
+    // Same name as the server archive: AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>.pdf
+    const id = String(invoice.id || "");
+    const date = /^\d{4}-\d{2}-\d{2}/.exec(String(invoice.emissione || ""));
+    const number = String(invoice.numero || "").trim();
+    const stem = /^[A-Za-z0-9_-]{1,64}$/.test(number) ? number.toLowerCase() : "fattura-" + id;
+    return date ? date[0] + "-bolletta-rifiuti-contarina-" + stem + ".pdf"
+                : "contarina_" + (number || id) + ".pdf";
+  }
+
+  async _openPdf(utenza, invoiceId, label, button, download, fileName) {
     if (!/^[1-9][0-9]{0,11}$/.test(invoiceId) || !/^[A-Za-z0-9_-]{1,64}$/.test(utenza)) {
       this._message.textContent = "Identificativo fattura non valido.";
       this._message.classList.add("error");
       return;
     }
     const number = /^[A-Za-z0-9_-]{1,64}$/.test(String(label)) ? String(label) : invoiceId;
+    const saveAs = /^[A-Za-z0-9_.-]{1,120}\.pdf$/.test(String(fileName || ""))
+      ? fileName : "contarina_" + number + ".pdf";
 
     const originalLabel = button.textContent;
     button.disabled = true;
@@ -183,7 +196,7 @@ class ContarinaInvoiceCard extends HTMLElement {
       const path = "/api/contarina/invoice/" + encodeURIComponent(utenza) + "/" + invoiceId;
       if (download) {
         try {
-          await this._downloadSigned(path, "contarina_" + number + ".pdf");
+          await this._downloadSigned(path, saveAs);
           this._message.textContent = "Richiesta di download inviata.";
           return;
         } catch (_signError) {
@@ -213,7 +226,7 @@ class ContarinaInvoiceCard extends HTMLElement {
         blobUrl = URL.createObjectURL(pdf);
         const anchor = document.createElement("a");
         anchor.href = blobUrl;
-        anchor.download = "contarina_" + number + ".pdf";
+        anchor.download = saveAs;
         anchor.style.display = "none";
         this.shadowRoot.appendChild(anchor);
         anchor.click();
@@ -222,7 +235,7 @@ class ContarinaInvoiceCard extends HTMLElement {
         setTimeout(() => URL.revokeObjectURL(later), 120000);
         blobUrl = null;
       } else {
-        await this._viewPdfWithPdfJs(pdf, number);
+        await this._viewPdfWithPdfJs(pdf, number, saveAs);
       }
     } catch (_error) {
       if (blobUrl) URL.revokeObjectURL(blobUrl);
@@ -301,7 +314,7 @@ class ContarinaInvoiceCard extends HTMLElement {
     return ContarinaInvoiceCard._pdfJsPromise;
   }
 
-  async _viewPdfWithPdfJs(pdfBlob, invoiceNumber) {
+  async _viewPdfWithPdfJs(pdfBlob, invoiceNumber, fileName) {
     // Native dialog stays in the same Android WebView; no external browser,
     // no blob: navigation and no publicly accessible file URL.
     if (this._pdfViewerDialog && this._pdfViewerDialog.open) {
@@ -341,7 +354,7 @@ class ContarinaInvoiceCard extends HTMLElement {
     top.className = "top";
     const heading = document.createElement("div");
     heading.className = "heading";
-    heading.textContent = "Fattura Contarina " + invoiceNumber;
+    heading.textContent = fileName ? String(fileName).replace(/\.pdf$/i, "") : "Fattura Contarina " + invoiceNumber;
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "Chiudi";
