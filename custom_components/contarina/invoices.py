@@ -2,11 +2,11 @@
 
 PDFs are fetched only on explicit request (card button or `contarina.download_invoices`),
 never by the periodic refresh. Files are stored under the Home Assistant local media
-folder (`<media>/contarina/fatture/<year>/<number>.pdf`), so they are also visible in
+folder (`<media>/contarina/fatture/<utenza>/<year>/<date>-bolletta-rifiuti-contarina-<number>-<id>.pdf`), so they are also visible in
 Media → My media. Never log tokens, URLs, invoice identifiers or document contents.
 
 Archive layout is unique per utenza and SOL invoice id:
-`<media>/contarina/fatture/<utenza>/<year>/<number>_<id>.pdf`.
+`<media>/contarina/fatture/<utenza>/<year>/<date>-bolletta-rifiuti-contarina-<number>-<id>.pdf`.
 """
 from __future__ import annotations
 
@@ -44,8 +44,9 @@ class InvoiceRef:
     ref: str
     invoice: dict[str, Any]
     invoice_id: str
-    filename: str  # "<utenza>/<year>/<number>_<id>.pdf" (local media archive, legacy NAS name)
+    filename: str  # "<utenza>/<year>/<YYYY-MM-DD>-bolletta-rifiuti-contarina-<number>-<id>.pdf" (local media)
     nas_name: str  # "<year>/<YYYY-MM-DD>-bolletta-rifiuti-contarina-<number>-<id>.pdf"
+    legacy_name: str = ""  # "<utenza>/<year>/<number>_<id>.pdf": local name through 0.2.11b2
 
 
 def archive_root(hass: HomeAssistant) -> Path:
@@ -68,13 +69,23 @@ async def archived_name(hass: HomeAssistant, archive: InvoiceArchive | None, tar
     before 0.2.10 under the legacy name is still found, so it is never downloaded twice.
     """
     if archive is None:
-        return target.filename
+        # Local media: readable name; a file saved under the old name is still found.
+        if not target.legacy_name:
+            return target.filename
+        root = archive_root(hass)
+
+        def _resolve_local() -> str:
+            if local_file(root, target.filename) is None and local_file(root, target.legacy_name) is not None:
+                return target.legacy_name
+            return target.filename
+
+        return await hass.async_add_executor_job(_resolve_local)
 
     def _resolve() -> Path:
         current = archive.filename(target.nas_name)
         if current.is_file():
             return current
-        legacy = archive.filename(target.filename)
+        legacy = archive.filename(target.legacy_name or target.filename)
         return legacy if legacy.is_file() else current
 
     try:
@@ -84,7 +95,8 @@ async def archived_name(hass: HomeAssistant, archive: InvoiceArchive | None, tar
     return path.relative_to(archive.root).as_posix()
 
 
-def _relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) -> str | None:
+def _legacy_relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) -> str | None:
+    """Local name used through 0.2.11b2: <utenza>/<year>/<number>_<id>.pdf."""
     if not REF_RE.fullmatch(str(ref)) or not INVOICE_ID_RE.fullmatch(invoice_id):
         return None
     issued = date_only(invoice.get("data_emissione"))
@@ -93,6 +105,14 @@ def _relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) -> str | 
     number = str(invoice.get("numero_fattura") or "").strip()
     stem = number if SAFE_INVOICE_NUMBER.fullmatch(number) else "fattura"
     return f"{ref}/{issued.year}/{stem}_{invoice_id}.pdf"
+
+
+def _relative_name(ref: str, invoice: dict[str, Any], invoice_id: str) -> str | None:
+    """Use the same readable basename as NAS; preserve SOL id uniqueness."""
+    if not REF_RE.fullmatch(str(ref)):
+        return None
+    name = _nas_name(invoice, invoice_id)
+    return f"{ref}/{name}" if name is not None else None
 
 
 def _nas_name(invoice: dict[str, Any], invoice_id: str) -> str | None:
@@ -120,8 +140,9 @@ def _targets(hass: HomeAssistant):
                     continue
                 name = _relative_name(str(ref), invoice, invoice_id)
                 nas_name = _nas_name(invoice, invoice_id)
+                legacy = _legacy_relative_name(str(ref), invoice, invoice_id) or ""
                 if name is not None and nas_name is not None:
-                    yield InvoiceRef(coordinator, str(ref), invoice, invoice_id, name, nas_name)
+                    yield InvoiceRef(coordinator, str(ref), invoice, invoice_id, name, nas_name, legacy)
 
 
 def find_invoice(hass: HomeAssistant, ref: str, invoice_id: str) -> InvoiceRef | None:

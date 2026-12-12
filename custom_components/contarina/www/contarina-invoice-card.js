@@ -134,13 +134,14 @@ class ContarinaInvoiceCard extends HTMLElement {
           if (invoice.pdf_disponibile === true && /^[1-9][0-9]{0,11}$/.test(String(invoice.id || "")) &&
               /^[A-Za-z0-9_-]{1,64}$/.test(utenza)) {
             const label = invoice.numero || invoice.id;
+            const fileName = this._fileName(invoice);
             const buttons = this._e("div", "pdf-actions");
             const open = this._e("button", "", "Apri PDF");
             open.type = "button";
-            open.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, open, false));
+            open.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, open, false, fileName));
             const download = this._e("button", "", "Scarica PDF");
             download.type = "button";
-            download.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, download, true));
+            download.addEventListener("click", () => this._openPdf(utenza, String(invoice.id), label, download, true, fileName));
             buttons.append(open, download);
             row.appendChild(buttons);
           } else {
@@ -158,13 +159,25 @@ class ContarinaInvoiceCard extends HTMLElement {
     this.shadowRoot.appendChild(card);
   }
 
-  async _openPdf(utenza, invoiceId, label, button, download) {
+  _fileName(invoice) {
+    // Same name as the server archive: AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>-<id>.pdf
+    const id = String(invoice.id || "");
+    const date = /^\d{4}-\d{2}-\d{2}/.exec(String(invoice.emissione || ""));
+    const number = String(invoice.numero || "").trim();
+    const stem = /^[A-Za-z0-9_-]{1,64}$/.test(number) ? number.toLowerCase() : "fattura";
+    return date ? date[0] + "-bolletta-rifiuti-contarina-" + stem + "-" + id + ".pdf"
+                : "contarina_" + (number || id) + ".pdf";
+  }
+
+  async _openPdf(utenza, invoiceId, label, button, download, fileName) {
     if (!/^[1-9][0-9]{0,11}$/.test(invoiceId) || !/^[A-Za-z0-9_-]{1,64}$/.test(utenza)) {
       this._message.textContent = "Identificativo fattura non valido.";
       this._message.classList.add("error");
       return;
     }
     const number = /^[A-Za-z0-9_-]{1,64}$/.test(String(label)) ? String(label) : invoiceId;
+    const saveAs = /^[A-Za-z0-9_.-]{1,120}\.pdf$/.test(String(fileName || ""))
+      ? fileName : "contarina_" + number + ".pdf";
 
     const originalLabel = button.textContent;
     button.disabled = true;
@@ -173,14 +186,25 @@ class ContarinaInvoiceCard extends HTMLElement {
     this._message.classList.remove("error");
 
     let blobUrl;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
     let serverMessage = "";
     try {
       if (!this._hass || typeof this._hass.fetchWithAuth !== "function") {
         throw new Error("Frontend HA senza fetchWithAuth");
       }
+      const path = "/api/contarina/invoice/" + encodeURIComponent(utenza) + "/" + invoiceId;
+      if (download) {
+        try {
+          await this._downloadSigned(path, saveAs);
+          this._message.textContent = "Richiesta di download inviata.";
+          return;
+        } catch (_signError) {
+          this._message.textContent = "Firma non disponibile. Provo il download di riserva.";
+        }
+      }
       const response = await this._hass.fetchWithAuth(
-        "/api/contarina/invoice/" + encodeURIComponent(utenza) + "/" + invoiceId,
-        { method: "GET", cache: "no-store" }
+        path, { method: "GET", cache: "no-store", signal: controller.signal }
       );
       if (!response.ok) {
         try { serverMessage = (await response.json()).message || ""; } catch (_e) { serverMessage = ""; }
@@ -202,7 +226,7 @@ class ContarinaInvoiceCard extends HTMLElement {
         blobUrl = URL.createObjectURL(pdf);
         const anchor = document.createElement("a");
         anchor.href = blobUrl;
-        anchor.download = "contarina_" + number + ".pdf";
+        anchor.download = saveAs;
         anchor.style.display = "none";
         this.shadowRoot.appendChild(anchor);
         anchor.click();
@@ -211,18 +235,65 @@ class ContarinaInvoiceCard extends HTMLElement {
         setTimeout(() => URL.revokeObjectURL(later), 120000);
         blobUrl = null;
       } else {
-        await this._viewPdfWithPdfJs(pdf, number);
+        await this._viewPdfWithPdfJs(pdf, number, saveAs);
       }
     } catch (_error) {
       if (blobUrl) URL.revokeObjectURL(blobUrl);
-      this._message.textContent = serverMessage || (download
-        ? "Download PDF non riuscito. Riprova."
-        : "Visualizzazione PDF non riuscita. Usa Scarica PDF oppure riprova.");
+      this._message.textContent = serverMessage || this._pdfError(_error, controller.signal.aborted);
       this._message.classList.add("error");
     } finally {
+      clearTimeout(timeout);
       button.disabled = false;
       button.textContent = originalLabel;
     }
+  }
+
+  async _downloadSigned(path, filename) {
+    // HA signs this exact same-origin path using the current user's session.
+    // Never log, persist or share the temporary signature.
+    let timer;
+    let result;
+    try {
+      result = await Promise.race([
+        this._hass.callWS({type: "auth/sign_path", path: path + "?download=1", expires: 120}),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error("Timeout firma URL")), 15000);
+        })
+      ]);
+    } finally { clearTimeout(timer); }
+    if (!result || typeof result.path !== "string" || !result.path.startsWith("/")) {
+      throw new Error("URL firmato non valido");
+    }
+    const url = new URL(result.path, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname !== path ||
+        url.searchParams.get("download") !== "1" || !url.searchParams.get("authSig")) {
+      throw new Error("URL firmato non valido");
+    }
+    const anchor = document.createElement("a");
+    anchor.href = url.pathname + url.search;
+    anchor.download = filename;
+    anchor.rel = "noreferrer";
+    anchor.referrerPolicy = "no-referrer";
+    anchor.style.display = "none";
+    this.shadowRoot.appendChild(anchor);
+    try { anchor.click(); } finally { anchor.remove(); }
+  }
+
+  _pdfError(error, timedOut) {
+    if (timedOut) return "Timeout durante il recupero del PDF. Controlla la connessione.";
+    const message = String(error && error.message || "");
+    const match = /^HTTP ([0-9]{3})$/.exec(message);
+    if (match) {
+      const status = match[1];
+      const details = {"401": "Sessione HA non valida", "403": "Accesso negato",
+        "404": "PDF non trovato", "409": "Sessione fornitore da rinnovare",
+        "429": "Troppe richieste", "503": "Servizio non disponibile"};
+      return "PDF: HTTP " + status + (details[status] ? " – " + details[status] : "");
+    }
+    if (message === "Risposta non PDF" || message === "Contenuto PDF non valido") {
+      return message + ". Verifica anche eventuali redirect del proxy.";
+    }
+    return "PDF non riuscito. Controlla la connessione e riprova.";
   }
 
   async _loadPdfJs() {
@@ -243,7 +314,7 @@ class ContarinaInvoiceCard extends HTMLElement {
     return ContarinaInvoiceCard._pdfJsPromise;
   }
 
-  async _viewPdfWithPdfJs(pdfBlob, invoiceNumber) {
+  async _viewPdfWithPdfJs(pdfBlob, invoiceNumber, fileName) {
     // Native dialog stays in the same Android WebView; no external browser,
     // no blob: navigation and no publicly accessible file URL.
     if (this._pdfViewerDialog && this._pdfViewerDialog.open) {
@@ -283,7 +354,7 @@ class ContarinaInvoiceCard extends HTMLElement {
     top.className = "top";
     const heading = document.createElement("div");
     heading.className = "heading";
-    heading.textContent = "Fattura Contarina " + invoiceNumber;
+    heading.textContent = fileName ? String(fileName).replace(/\.pdf$/i, "") : "Fattura Contarina " + invoiceNumber;
     const close = document.createElement("button");
     close.type = "button";
     close.textContent = "Chiudi";

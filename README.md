@@ -14,7 +14,7 @@
 - **Contenitori:** tipologia, capacità, svuotamenti dell'anno e data dell'ultimo svuotamento.
 - **Secco:** stima del minimo annuo fatturato per una sola utenza domestica con un unico contenitore Secco attivo da 120 L: componenti SOL + 1. Gli svuotamenti **non sono gratuiti**; la composizione familiare della fattura può essere diversa da quella attuale.
 - **Fatture:** ultima fattura, documenti da verificare, scadenze, storico e totale fatturato per anno. Dalla versione **0.2.7**, un sensore nativo `date` **Scadenza ultima fattura** per ciascuna utenza espone la data SOL della fattura più recente per emissione, con attributi `emissione`, `importo` (totale) e `stato`. Non equivale alla prossima scadenza insoluta. Gli importi fatturati **non sono necessariamente importi da pagare**.
-- **PDF delle fatture (0.2.6):** card Lovelace inclusa (`custom:contarina-invoice-card`) con storico per anno e pulsanti **Apri PDF** (visualizzatore integrato, anche nell'app Companion) e **Scarica PDF**. I PDF vengono scaricati da SOL solo su richiesta e archiviati in `media/contarina/fatture/UTENZA/ANNO/NUMERO_ID.pdf`; il visualizzatore (pdf.js, Apache-2.0) è incluso nell'integrazione e funziona senza internet; l'azione `contarina.download_invoices` scarica tutte le fatture mancanti. Dalla 0.2.9 puoi usare un [archivio PDF su NAS](DASHBOARD_EXAMPLE.md#archivio-pdf-su-nas-facoltativo).
+- **PDF delle fatture (0.2.6):** card Lovelace inclusa (`custom:contarina-invoice-card`) con storico per anno e pulsanti **Apri PDF** (visualizzatore integrato, anche nell'app Companion) e **Scarica PDF**. I PDF vengono scaricati da SOL solo su richiesta e archiviati in `media/contarina/fatture/UTENZA/ANNO/AAAA-MM-GG-bolletta-rifiuti-contarina-NUMERO-ID.pdf`; il visualizzatore (pdf.js, Apache-2.0) è incluso nell'integrazione e funziona senza internet; l'azione `contarina.download_invoices` scarica tutte le fatture mancanti. Dalla 0.2.9 puoi usare un [archivio PDF su NAS](DASHBOARD_EXAMPLE.md#archivio-pdf-su-nas-facoltativo).
 - **Primo accesso e riconnessione facilitati:** login al sito ufficiale SOL, poi preferito del browser per trasferire il JWT a Home Assistant senza copiarlo manualmente. È disponibile un codice di abbinamento per un altro browser o smartphone.
 - **Sessione:** rinnovo automatico del JWT mentre Home Assistant e SOL restano raggiungibili; se scade, notifica persistente, Riparazioni ed eventuale notifica push configurata.
 
@@ -44,6 +44,8 @@ type: custom:contarina-invoice-card
 title: Fatture Contarina
 # entity: sensor.INSERISCI_ID_FATTURE_DISPONIBILI  # facoltativo, per una sola utenza
 ```
+
+Dalla versione 0.2.11, **Scarica PDF** usa un URL HA firmato temporaneo; il metodo blob resta un fallback interno se la firma non è disponibile. Vedi [collaudo beta](docs/mobile-pdf-beta.md).
 
 La card individua automaticamente le utenze configurate, mostra le fatture raggruppate per anno e offre **Apri PDF** / **Scarica PDF**. La proprietà `entity` è opzionale se desideri limitare la vista a un solo sensore *Fatture disponibili*: copia l'`entity_id` effettivo da **Strumenti per sviluppatori → Stati**; il prefisso dipende dal nome delle entità e non va indovinato.
 
