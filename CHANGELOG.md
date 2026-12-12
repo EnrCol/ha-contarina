@@ -2,6 +2,13 @@
 
 Le versioni con suffisso `b*` sono **beta**; la 0.2.6 è la prima versione **stabile** del progetto. L'API Contarina SOL resta non pubblica e può cambiare. Le release GitHub sono il riferimento per installazione e downgrade.
 
+## [0.2.11] — Download PDF da smartphone e nomi PDF leggibili
+
+- **Scarica PDF** usa un URL firmato di Home Assistant valido 120 secondi, sullo stesso host e con il nome originale: funziona anche dall'app Companion. Il metodo blob resta solo come riserva interna.
+- **Apri PDF** usa il visualizzatore PDF.js locale.
+- I PDF hanno nomi leggibili e ordinabili: `AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>.pdf`. I file archiviati con i nomi precedenti restano leggibili senza rinomina né nuovo download.
+- Collaudata come beta 0.2.11b1–b3.
+
 ## [0.2.10] — Nomi dei PDF sul NAS come le altre utenze
 
 - Sul NAS i PDF sono salvati come `ANNO/AAAA-MM-GG-bolletta-rifiuti-contarina-<numero>-<id>.pdf`, senza la cartella per utenza.
