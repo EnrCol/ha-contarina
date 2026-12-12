@@ -45,7 +45,7 @@ title: Fatture Contarina
 # entity: sensor.INSERISCI_ID_FATTURE_DISPONIBILI  # facoltativo, per una sola utenza
 ```
 
-Nella beta 0.2.11b3, **Scarica PDF** usa un URL HA firmato temporaneo; Il metodo blob resta un fallback interno se la firma non è disponibile. Vedi [collaudo beta](docs/mobile-pdf-beta.md).
+Dalla versione 0.2.11, **Scarica PDF** usa un URL HA firmato temporaneo; il metodo blob resta un fallback interno se la firma non è disponibile. Vedi [collaudo beta](docs/mobile-pdf-beta.md).
 
 La card individua automaticamente le utenze configurate, mostra le fatture raggruppate per anno e offre **Apri PDF** / **Scarica PDF**. La proprietà `entity` è opzionale se desideri limitare la vista a un solo sensore *Fatture disponibili*: copia l'`entity_id` effettivo da **Strumenti per sviluppatori → Stati**; il prefisso dipende dal nome delle entità e non va indovinato.
 
