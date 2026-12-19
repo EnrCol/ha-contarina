@@ -1,5 +1,15 @@
 download_invoices:
   fields:
+    config_entry_id:
+      required: false
+      selector:
+        config_entry:
+          integration: contarina
+    invoice_number:
+      required: false
+      example: "26/000123"
+      selector:
+        text:
     invoice_id:
       required: false
       example: "123456"

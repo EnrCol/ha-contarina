@@ -19,7 +19,7 @@ const sandbox = {
     return timer;
   },
   clearTimeout,
-  window: {location: {origin: "https://ha.example.test"}},
+  window: {CustomElementRegistryPolyfill: true, location: {origin: "https://ha.example.test"}},
   document: {createElement: () => ({style: {}, click() {clicked.push(this);}, remove() {}})}
 };
 vm.runInNewContext(fs.readFileSync(new URL("../custom_components/contarina/www/contarina-invoice-card.js", import.meta.url), "utf8"), sandbox);

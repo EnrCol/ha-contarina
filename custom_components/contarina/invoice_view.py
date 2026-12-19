@@ -6,7 +6,7 @@ import logging
 import voluptuous as vol
 from aiohttp import web
 from homeassistant.components.http import HomeAssistantView
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 
@@ -58,12 +58,15 @@ class ContarinaInvoicePDFView(HomeAssistantView):
 def async_register_invoice_features(hass: HomeAssistant) -> None:
     hass.http.register_view(ContarinaInvoicePDFView(hass))
 
-    async def _download(call: ServiceCall) -> None:
+    async def _download(call: ServiceCall) -> ServiceResponse:
         only = str(call.data.get("invoice_id") or "").strip() or None
         if only is not None and not INVOICE_ID_RE.fullmatch(only):
             raise HomeAssistantError("Contarina: identificativo fattura non valido")
+        number = str(call.data.get("invoice_number") or "").strip() or None
         try:
-            result = await async_download_missing(hass, only)
+            result = await async_download_missing(
+                hass, only, entry_id=call.data.get("config_entry_id"), number=number
+            )
         except InvoiceError as err:
             raise HomeAssistantError(f"Contarina: {err}") from None
         _LOGGER.info("Contarina PDF: salvate=%s, già presenti=%s, errori=%s",
@@ -73,8 +76,15 @@ def async_register_invoice_features(hass: HomeAssistant) -> None:
                 f"Contarina: {result['errors']} fatture non scaricate. "
                 "Ritenta l'azione; i PDF già presenti vengono saltati."
             )
+        # Same response as the other utility integrations.
+        return {"saved": result["saved"], "present": result["present"], "failed": result["errors"]}
 
     hass.services.async_register(
         DOMAIN, SERVICE_DOWNLOAD, _download,
-        schema=vol.Schema({vol.Optional("invoice_id"): cv.string}),
+        schema=vol.Schema({
+            vol.Optional("config_entry_id"): cv.string,
+            vol.Optional("invoice_number"): cv.string,
+            vol.Optional("invoice_id"): cv.string,
+        }),
+        supports_response=SupportsResponse.OPTIONAL,
     )

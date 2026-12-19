@@ -71,7 +71,7 @@
           "poll_interval_hours": "Data update interval (hours)",
           "billing_interval_hours": "Billing update interval (hours)",
           "include_condominium": "Include shared condominium bins",
-          "notify_service": "Push notification when the session expires (optional)"
+          "notify_service": "Push notification when the session expires (being removed)"
         }
       }
     }
@@ -79,13 +79,27 @@
   "services": {
     "download_invoices": {
       "name": "Download invoices",
-      "description": "Saves the available Contarina invoice PDFs to the Home Assistant media folder (contarina/fatture/YEAR/), skipping files already archived. Without an ID all missing invoices are downloaded.",
+      "description": "Saves the available Contarina invoice PDFs, skipping those already present: to the NAS archive when configured, otherwise to Media (contarina/fatture/SUPPLY/YEAR/). Without filters it downloads every missing invoice. Returns the count of PDFs saved, already present and not downloaded.",
       "fields": {
+        "config_entry_id": {
+          "name": "Contarina account",
+          "description": "Account to use. Leave empty for all."
+        },
+        "invoice_number": {
+          "name": "Invoice number",
+          "description": "Number of a single invoice. Leave empty for all."
+        },
         "invoice_id": {
           "name": "Invoice ID",
-          "description": "SOL identifier of a single invoice (id field in the history). Leave empty for all."
+          "description": "SOL identifier of a single invoice (id field in the history). Alternative to the number."
         }
       }
+    }
+  },
+  "issues": {
+    "notify_option": {
+      "title": "Contarina: notification option being removed",
+      "description": "The next release removes the option that sends the expired session to {service}. The expired session is still reported in Repairs and with a Home Assistant notification. To keep the push notification, create an automation triggered by the event {event} with the action {service}, then set the option to «—»."
     }
   }
 }

@@ -2,6 +2,14 @@
 
 Le versioni con suffisso `b*` sono **beta**; la 0.2.6 è la prima versione **stabile** del progetto. L'API Contarina SOL resta non pubblica e può cambiare. Le release GitHub sono il riferimento per installazione e downgrade.
 
+## [0.3.0b1] — Allineamento integrazioni utenze (beta)
+
+- Card uguale nelle quattro integrazioni utenze: titolo "Bollette · <fornitore>", date GG/MM/AAAA, numero fattura visibile, pulsante "Archivia PDF mancanti", "1 fattura" al singolare, card presente in "Aggiungi card". La versione della card si aggiorna da sola.
+- Azione `download_invoices` uniforme: account e numero fattura facoltativi; la risposta indica PDF salvati, già presenti e non scaricati.
+- README: sezione "Ambito e manutenzione".
+- Date della card nel formato GG/MM/AAAA. Il vecchio campo `invoice_id` dell'azione funziona ancora.
+- Opzione di notifica per la sessione scaduta segnata "in dismissione"; avviso in Riparazioni solo per chi l'ha impostata, con l'alternativa (automazione sull'evento `contarina_session_expired`).
+
 ## [0.2.11] — Download PDF da smartphone e nomi PDF leggibili
 
 - **Scarica PDF** usa un URL firmato di Home Assistant valido 120 secondi, sullo stesso host e con il nome originale: funziona anche dall'app Companion. Il metodo blob resta solo come riserva interna.
